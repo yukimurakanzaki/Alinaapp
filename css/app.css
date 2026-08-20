@@ -1,0 +1,343 @@
+/* app.css - the child's screen.
+ * One picture on a warm ground. Everything that would normally be a word -
+ * "well done", "try again", "tap here" - is a movement or a sound instead.
+ */
+
+:root {
+  --hue: 30;
+  --level: 0;                 /* live microphone level, 0..1, set from JS */
+  --ground: hsl(var(--hue), 46%, 96%);
+  --ground-2: hsl(var(--hue), 40%, 90%);
+  --card: #fffdfa;
+  --shadow: hsla(var(--hue), 40%, 30%, 0.18);
+  --ink: hsl(var(--hue), 45%, 40%);
+  --ease: cubic-bezier(0.34, 1.3, 0.4, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  background: var(--ground);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body {
+  background:
+    radial-gradient(120% 100% at 50% 0%, var(--ground) 0%, var(--ground-2) 100%);
+  transition: background 900ms ease;
+}
+
+/* ---- stage -------------------------------------------------------------- */
+
+#stage {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#card {
+  position: relative;
+  z-index: 2;
+  width: 74vmin;
+  height: 74vmin;
+  max-width: 620px;
+  max-height: 620px;
+  border-radius: 14%;
+  background: var(--card);
+  box-shadow:
+    0 2px 4px hsla(var(--hue), 30%, 40%, 0.06),
+    0 18px 40px var(--shadow),
+    0 48px 90px hsla(var(--hue), 40%, 35%, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1);
+  transition: transform 420ms var(--ease), opacity 320ms ease, box-shadow 400ms ease;
+  will-change: transform;
+}
+
+#pic {
+  font-size: 46vmin;
+  line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  filter: drop-shadow(0 6px 10px hsla(var(--hue), 40%, 30%, 0.14));
+  transform: translateZ(0);
+  transition: transform 380ms var(--ease), opacity 260ms ease;
+}
+
+/* soft glow behind the card, used while the word plays */
+#halo {
+  position: absolute;
+  z-index: 1;
+  width: 74vmin;
+  height: 74vmin;
+  max-width: 620px;
+  max-height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(circle, hsla(var(--hue), 80%, 62%, 0.30) 0%, hsla(var(--hue), 80%, 62%, 0) 68%);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 400ms ease, transform 600ms var(--ease);
+  pointer-events: none;
+}
+
+/* ---- listening ring ------------------------------------------------------ */
+
+#ring {
+  position: absolute;
+  z-index: 3;
+  width: 92vmin;
+  height: 92vmin;
+  max-width: 760px;
+  max-height: 760px;
+  opacity: 0;
+  transform: scale(0.94) rotate(-90deg);
+  transition: opacity 300ms ease, transform 400ms var(--ease);
+  pointer-events: none;
+}
+
+#ring circle {
+  fill: none;
+  stroke-linecap: round;
+}
+
+#ring-track {
+  stroke: hsla(var(--hue), 40%, 45%, 0.16);
+  stroke-width: 3;
+}
+
+#ring-live {
+  stroke: hsl(var(--hue), 68%, 46%);
+  stroke-width: 6;
+  stroke-dasharray: 22 34;
+  opacity: calc(0.35 + var(--level) * 0.65);
+  transform-origin: 100px 100px;
+  transform: scale(calc(1 + var(--level) * 0.05));
+  animation: ring-turn 5s linear infinite;
+}
+
+@keyframes ring-turn { to { transform: rotate(360deg) scale(calc(1 + var(--level) * 0.05)); } }
+
+/* ---- states -------------------------------------------------------------- */
+
+/* waiting to be tapped: a slow breath, and after a while a small invitation */
+.state-idle #card { animation: breathe 4.2s ease-in-out infinite; }
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.022); }
+}
+
+.state-idle.nudge #card { animation: nudge 1.6s var(--ease); }
+@keyframes nudge {
+  0%   { transform: scale(1) rotate(0deg); }
+  15%  { transform: scale(1.05) rotate(-1.4deg); }
+  30%  { transform: scale(1.03) rotate(1.4deg); }
+  45%  { transform: scale(1.04) rotate(-1deg); }
+  60%  { transform: scale(1.02) rotate(0.6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* the word is playing */
+.state-say #card { animation: none; transform: scale(1.06); }
+.state-say #halo { opacity: 1; transform: scale(1.06); animation: halo-beat 1.1s ease-in-out infinite; }
+@keyframes halo-beat {
+  0%, 100% { opacity: 0.75; transform: scale(1.02); }
+  50%      { opacity: 1;    transform: scale(1.10); }
+}
+
+/* her turn */
+.state-listen #card {
+  animation: none;
+  transform: scale(calc(1.0 + var(--level) * 0.09));
+  transition: transform 90ms linear;
+}
+.state-listen #ring { opacity: 1; transform: scale(1) rotate(-90deg); }
+.state-listen #halo { opacity: 0.35; transform: scale(1); animation: none; }
+
+/* a beat while we work out what she said */
+.state-think #card { animation: none; transform: scale(0.99); }
+.state-think #ring { opacity: 0.25; }
+
+/* she got it */
+.state-yes #card { animation: cheer 900ms var(--ease); }
+@keyframes cheer {
+  0%   { transform: scale(0.99); }
+  30%  { transform: scale(1.13) rotate(2deg); }
+  55%  { transform: scale(1.02) rotate(-1.5deg); }
+  75%  { transform: scale(1.07) rotate(0.6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.state-yes #halo { opacity: 1; transform: scale(1.22); }
+
+/* not this time: no red, no buzzer - the word simply comes round again */
+.state-again #card { animation: nod 1200ms ease-in-out; }
+@keyframes nod {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(0.965) translateY(1.2%); }
+  70%  { transform: scale(1.005) translateY(-0.4%); }
+  100% { transform: scale(1) translateY(0); }
+}
+.state-again #card { box-shadow: 0 10px 26px var(--shadow); }
+
+/* leaving / arriving */
+.leaving #card { transform: scale(0.86); opacity: 0; }
+.leaving #pic { transform: scale(0.9); }
+.arriving #card { animation: arrive 620ms var(--ease); }
+@keyframes arrive {
+  0%   { transform: scale(0.82); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ---- sparkles ------------------------------------------------------------ */
+
+#sparkles {
+  position: absolute;
+  z-index: 4;
+  top: 0; right: 0; bottom: 0; left: 0;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.2vmin;
+  height: 2.2vmin;
+  margin: -1.1vmin 0 0 -1.1vmin;
+  border-radius: 50%;
+  background: hsl(var(--spark-hue, 45), 95%, 62%);
+  opacity: 0;
+  animation: spark 950ms var(--ease) forwards;
+}
+
+@keyframes spark {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  18%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--ds, 1)); }
+}
+
+/* ---- boot dots (the only thing shown before the first picture) ------------ */
+
+#boot {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+#boot span {
+  width: 2.2vmin;
+  height: 2.2vmin;
+  margin: 0 1.2vmin;
+  border-radius: 50%;
+  background: hsla(var(--hue), 45%, 55%, 0.5);
+  animation: boot-dot 1.2s ease-in-out infinite;
+}
+#boot span:nth-child(2) { animation-delay: 0.15s; }
+#boot span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes boot-dot {
+  0%, 100% { transform: scale(0.7); opacity: 0.4; }
+  50%      { transform: scale(1.15); opacity: 1; }
+}
+
+.state-boot #boot { opacity: 1; }
+body:not(.state-boot) #boot { display: none; }
+.state-boot #card, .state-boot #halo, .state-boot #ring { opacity: 0; }
+
+/* ---- the grown-ups' corner ------------------------------------------------ */
+
+#gate {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 74px;
+  height: 74px;
+  z-index: 20;
+  background: transparent;
+}
+
+/* ---- grown-ups' panel (text is fine here: it is not for her) -------------- */
+
+#parent {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 30;
+  background: #14110f;
+  color: #f4ece2;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top, 12px) 16px 48px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#parent.hidden { display: none; }
+
+#parent h1 { font-size: 19px; margin: 16px 0 4px; font-weight: 600; }
+#parent h2 { font-size: 14px; margin: 26px 0 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #c2a98f; font-weight: 600; }
+#parent p  { margin: 6px 0; color: #bcb1a5; font-size: 13px; }
+#parent .close {
+  position: sticky; top: 0; float: right;
+  background: #2a2521; color: #f4ece2; border: 0; border-radius: 10px;
+  padding: 10px 16px; font-size: 15px; margin-top: 12px;
+}
+#parent .row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid #251f1b;
+}
+#parent .row .emoji { font-size: 26px; width: 34px; text-align: center; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; }
+#parent .row .word { flex: 1; min-width: 0; }
+#parent .row .word b { font-weight: 600; display: block; }
+#parent .row .word small { color: #8e8377; }
+#parent button.rec, #parent button.play, #parent button.del {
+  border: 0; border-radius: 9px; padding: 9px 12px; font-size: 13px;
+  background: #2a2521; color: #f4ece2; min-width: 44px;
+}
+#parent button.rec.armed { background: #b3402f; }
+#parent button.rec.has { background: #2f5c3a; }
+#parent select, #parent input[type=range] { background: #2a2521; color: #f4ece2; border: 0; border-radius: 8px; padding: 8px; }
+#parent .bar { height: 6px; background: #251f1b; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+#parent .bar i { display: block; height: 100%; background: #6f9c5a; }
+#parent .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+#parent .tile { background: #1d1916; border-radius: 12px; padding: 12px; }
+#parent .tile b { font-size: 22px; display: block; }
+#parent .warn { color: #e0a15c; }
+#parent .ok { color: #8fc07a; }
+#parent .level { height: 8px; background: #251f1b; border-radius: 4px; overflow: hidden; }
+#parent .level i { display: block; height: 100%; background: #c98c4a; width: 0; }
+
+/* ---- accessibility -------------------------------------------------------- */
+
+@media (min-width: 1100px) and (min-height: 1100px) {
+  #pic { font-size: 380px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #card, #pic, #halo, #ring, .spark, #boot span {
+    animation: none !important;
+    transition: opacity 200ms ease !important;
+  }
+  .state-say #card, .state-listen #card, .state-think #card { transform: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: hsl(var(--hue), 18%, 12%);
+    --ground-2: hsl(var(--hue), 20%, 8%);
+    --card: hsl(var(--hue), 12%, 17%);
+    --shadow: hsla(0, 0%, 0%, 0.5);
+  }
+}

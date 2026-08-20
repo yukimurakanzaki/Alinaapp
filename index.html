@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alina">
+<meta name="theme-color" content="#fdf6ee">
+<meta name="format-detection" content="telephone=no">
+<title>Alina</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="state-boot">
+
+<!-- The whole child-facing app. There is deliberately no text, no menu and
+     no score anywhere in here: one picture, and what it sounds like. -->
+<main id="stage" aria-hidden="true">
+  <div id="halo"></div>
+  <div id="card">
+    <div id="pic"></div>
+  </div>
+  <svg id="ring" viewBox="0 0 200 200" focusable="false">
+    <circle id="ring-track" cx="100" cy="100" r="94"></circle>
+    <circle id="ring-live" cx="100" cy="100" r="94"></circle>
+  </svg>
+  <div id="sparkles"></div>
+  <div id="boot"><span></span><span></span><span></span></div>
+</main>
+
+<!-- Four quick taps in this corner opens the grown-ups' panel. It is
+     invisible and gives no feedback, so she will never find it by accident. -->
+<div id="gate"></div>
+
+<div id="parent" class="hidden" aria-hidden="true"></div>
+
+<script src="js/words.js"></script>
+<script src="js/store.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mic.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/scheduler.js"></script>
+<script src="js/parent.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
